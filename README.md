@@ -59,6 +59,13 @@ In `esempio/` trovi un CV, un profilo e un'email di una persona inventata, per v
 - **`ho un colloquio con <organizzazione>`**: domande probabili legate a quella realtà e ai tuoi ambiti, con le
   tracce di risposta e le fonti.
 
+### Il tracker
+
+Tutto finisce in `dati/tracker.xlsx`, con due fogli: Organizzazioni e Candidature. Lo stato è colorato e il
+punteggio ha la sua barra. A ogni modifica si rigenera anche `dati/tracker.html`: aprilo con un doppio clic per
+vedere organizzazioni e candidature in una pagina sola, con i follow-up scaduti in evidenza. Per rigenerarlo a mano:
+`python3 scripts/tracker.py vista dati/tracker.xlsx`.
+
 ### I punteggi
 
 Da 0 a 100, sempre con una riga che li spiega:
@@ -84,7 +91,7 @@ Lo stile segue `dati/esempio-email.md`: metti lì una tua email vera per dare a 
 .claude/skills/tirocinioradar-inizia/     "inizia": dal CV al profilo, con le domande
 .claude/skills/tirocinioradar/            "cerca" e "prepara N candidature" (+ references/)
 .claude/skills/tirocinioradar-controlla/  "controlla": follow-up, risposte, colloqui
-scripts/                                  estrazione del CV, tracker, controlli, CV in PDF, bozze .eml, robots.txt
+scripts/                                  estrazione del CV, tracker e sua vista HTML, controlli, CV in PDF, bozze .eml, robots.txt
 esempio/                                  CV, profilo ed email di una persona inventata
 tests/                                    test degli script
 dati/                                     I TUOI DATI, fuori da git

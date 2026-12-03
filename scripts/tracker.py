@@ -10,6 +10,7 @@ Uso:
   python scripts/tracker.py find       FILE --nome "..." [--sito "..."]
   python scripts/tracker.py followup   FILE [--oggi AAAA-MM-GG]
   python scripts/tracker.py summary    FILE
+  python scripts/tracker.py vista      FILE      (aggiorna lo stile e rigenera tracker.html accanto al file)
 
 Duplicati: org-add rifiuta una organizzazione con lo stesso nome normalizzato (senza forme societarie
 come S.p.A., S.r.l., STP, "Studio legale"), lo stesso dominio del sito, o un nome quasi identico nella
@@ -17,6 +18,7 @@ stessa città, e restituisce la riga esistente. app-add rifiuta una seconda cand
 stessa organizzazione. Nulla viene mai cancellato: le righe si chiudono con uno stato.
 Quando una candidatura diventa Inviata (o Sollecitata) con una data di contatto, followup_il viene
 calcolato da solo (profilo.json "followup_giorni", altrimenti 14 giorni), se non lo imposti tu.
+Ogni modifica rigenera anche tracker.html (vista da aprire nel browser) nella stessa cartella.
 Stampa un oggetto JSON.
 Exit: 0 ok, 1 input errato o non trovato, 4 file aperto in Excel (chiudilo e riprova), 5 manca openpyxl,
       6 un'altra chiamata ha tenuto il file troppo a lungo (riprova).
@@ -46,8 +48,8 @@ def out(obj, code=0):
 
 try:
     from openpyxl import Workbook, load_workbook
-    from openpyxl.formatting.rule import FormulaRule
-    from openpyxl.styles import Alignment, Font, PatternFill
+    from openpyxl.formatting.rule import CellIsRule, DataBarRule, FormulaRule
+    from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
     from openpyxl.worksheet.datavalidation import DataValidation
 except ImportError:  # pragma: no cover
     out({'ok': False, 'code': 'NO_OPENPYXL', 'error': 'openpyxl non è installato: pip install openpyxl'}, 5)
@@ -137,11 +139,25 @@ def canonical(value, options):
     return None
 
 
+VIEW_TITLE = 'TirocinioRadar'
+GREEN = '1D6B45'
+FONT = 'Calibri'
+CHIP_TEXT = {'In coda': '7A5B00', 'Riserva': '6B5A35', 'Scelta': '1F4F8F', 'Candidata': '1D6B45', 'Pronta': '7A5B00',
+             'Inviata': '1F4F8F', 'Sollecitata': '5B3C8C', 'Colloquio': '1D6B45', 'Accettata': '14532D'}
+WRAP = ('pertinenza', 'punteggio_perche', 'fonti', 'note', 'referente_fonte', 'contatto')
+LINE = Border(bottom=Side(style='thin', color='E4E2DC'))
+
+
 def style_sheet(ws, cols, choices):
+    """Stile come la vista HTML: intestazione verde, niente griglia, stato colorato come un'etichetta,
+    punteggio con barra e colore per fascia."""
+    ws.sheet_view.showGridLines = False
+    ws.sheet_properties.tabColor = GREEN
+    ws.row_dimensions[1].height = 30
     for i, (_, header, width) in enumerate(cols, start=1):
         c = ws.cell(row=1, column=i, value=header)
-        c.font = Font(bold=True, color='FFFFFF')
-        c.fill = PatternFill('solid', fgColor='17213A')
+        c.font = Font(name=FONT, bold=True, color='FFFFFF')
+        c.fill = PatternFill('solid', fgColor=GREEN)
         c.alignment = Alignment(vertical='center', wrap_text=True)
         ws.column_dimensions[c.column_letter].width = width
     ws.freeze_panes = 'C2'
@@ -155,8 +171,37 @@ def style_sheet(ws, cols, choices):
         dv.add(f'{col}2:{col}2000')
     col = ws.cell(row=1, column=keys.index('stato') + 1).column_letter
     for stato, color in COLORS.items():
-        ws.conditional_formatting.add(f'A2:{last}2000', FormulaRule(formula=[f'${col}2="{stato}"'],
-                                                                    fill=PatternFill('solid', fgColor=color)))
+        ws.conditional_formatting.add(f'{col}2:{col}2000', FormulaRule(
+            formula=[f'${col}2="{stato}"'], fill=PatternFill('solid', fgColor=color),
+            font=Font(bold=True, color=CHIP_TEXT.get(stato, '666666'))))
+    # Righe chiuse in grigio, come nella vista.
+    chiusi = ','.join(f'${col}2="{s}"' for s in ('Scartata', 'Rifiutata', 'Nessuna risposta', 'Ritirata'))
+    ws.conditional_formatting.add(f'A2:{last}2000', FormulaRule(formula=[f'OR({chiusi})'], font=Font(color='9A9A9A')))
+    if 'punteggio' in keys:
+        pc = ws.cell(row=1, column=keys.index('punteggio') + 1).column_letter
+        rng = f'{pc}2:{pc}2000'
+        ws.conditional_formatting.add(rng, DataBarRule(start_type='num', start_value=0, end_type='num',
+                                                       end_value=100, color='7DB892', showValue=True))
+        ws.conditional_formatting.add(rng, CellIsRule(operator='greaterThanOrEqual', formula=['70'],
+                                                      font=Font(bold=True, color='2F7D4F')))
+        ws.conditional_formatting.add(rng, CellIsRule(operator='between', formula=['50', '69'],
+                                                      font=Font(bold=True, color='B08A2E')))
+        ws.conditional_formatting.add(rng, CellIsRule(operator='lessThan', formula=['50'],
+                                                      font=Font(bold=True, color='9A9A9A')))
+
+
+def style_cell(c, k):
+    c.border = LINE
+    if c.hyperlink is not None:
+        c.alignment = Alignment(vertical='center')
+        return
+    c.alignment = Alignment(vertical='center', wrap_text=k in WRAP)
+    if k in ('nome', 'organizzazione'):
+        c.font = Font(name=FONT, bold=True)
+    elif k in ('tipo_org', 'fonti', 'verificato_il', 'stato_aggiornato'):
+        c.font = Font(name=FONT, color='777777')
+    else:
+        c.font = Font(name=FONT)
 
 
 ORG_CHOICES = {'stato': ORG_STATI, 'opportunita': OPPORTUNITA, 'canale': CANALI, 'convenzione': CONVENZIONE,
@@ -168,6 +213,10 @@ def refresh_sheet(ws, cols, choices):
     ws.data_validations.dataValidation = []
     ws.conditional_formatting = type(ws.conditional_formatting)()
     style_sheet(ws, cols, choices)
+    keys = [c[0] for c in cols]
+    for r in range(2, ws.max_row + 1):
+        for i, k in enumerate(keys, start=1):
+            style_cell(ws.cell(row=r, column=i), k)
 
 
 def create():
@@ -212,16 +261,16 @@ def write_row(ws, name, r, row):
             except ValueError:
                 pass
         c = ws.cell(row=r, column=i, value=v if v != '' else None)
-        c.alignment = Alignment(vertical='top', wrap_text=k in ('pertinenza', 'punteggio_perche', 'fonti', 'note',
-                                                                'referente_fonte', 'contatto'))
+        c.hyperlink = None
+        c.style = 'Normal'
         if k in ('sito', 'link_offerta') and v and str(v).startswith('http'):
             c.hyperlink = str(v)
             c.style = 'Hyperlink'
-            c.alignment = Alignment(vertical='top')
         elif k == 'cartella' and v:
             c.hyperlink = str(v).replace('\\', '/')
             c.value = 'Apri cartella'
             c.style = 'Hyperlink'
+        style_cell(c, k)
 
 
 def next_id(existing, prefix):
@@ -263,6 +312,18 @@ def save(wb, path):
     except PermissionError:
         out({'ok': False, 'code': 'FILE_IN_USE', 'error': f'{os.path.basename(path)} è aperto in un altro programma. '
                                                          'Chiudilo in Excel e riprova.'}, 4)
+    write_view(wb, path)
+
+
+def write_view(wb, path):
+    """Rigenera dati/tracker.html. Un errore qui non deve mai bloccare il tracker."""
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import vista
+        return vista.write([clean(r) for r in rows(wb['Organizzazioni'], 'Organizzazioni')],
+                           [clean(r) for r in rows(wb['Candidature'], 'Candidature')], path, VIEW_TITLE)
+    except Exception:
+        return None
 
 
 def parse_sets(pairs, name):
@@ -321,7 +382,7 @@ def as_date(v):
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument('command', choices=['org-add', 'org-update', 'org-list', 'app-add', 'app-update', 'find',
-                                        'followup', 'summary'])
+                                        'followup', 'summary', 'vista'])
     ap.add_argument('file')
     ap.add_argument('--set', action='append')
     ap.add_argument('--id')
@@ -454,6 +515,10 @@ def main(argv=None):
         out({'ok': True, 'organizzazioni': len(orgs), 'organizzazioni_per_stato': by(orgs, ORG_STATI),
              'in_coda': len([r for r in orgs if r.get('stato') == 'In coda']),
              'candidature': len(apps), 'candidature_per_stato': by(apps, APP_STATI)})
+
+    if a.command == 'vista':
+        save(wb, path)  # applica anche lo stile nuovo alle righe già presenti
+        out({'ok': True, 'vista': write_view(wb, path)})
 
 
 if __name__ == '__main__':
