@@ -1,0 +1,17 @@
+# Dati personali: CV, profilo, tracker, candidature, bozze. Restano solo in locale.
+dati/
+*.eml
+*.xlsx
+*.pdf
+!tests/fixtures/*.pdf
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# macOS
+.DS_Store
+
+# Impostazioni locali di Claude Code
+.claude/settings.local.json

@@ -1,0 +1,48 @@
+{
+  "_nota": "Profilo di esempio di TirocinioRadar (persona inventata). Il tuo lo scrive la skill 'inizia' in dati/profilo.json; puoi modificarlo a mano.",
+  "nome": "Giulia Bianchi",
+  "email": "giulia.bianchi@example.com",
+  "firma": ["Giulia Bianchi", "LinkedIn: https://www.linkedin.com/in/esempio-giulia-bianchi/"],
+  "situazione": "studentessa",
+  "universita": "Università di Esempio",
+  "corso": "Laurea triennale in Economia e Management",
+  "tirocinio": {
+    "tipo": "curricolare",
+    "ore": 250,
+    "periodo": "da marzo 2027, tempo pieno",
+    "convenzione_universita": true
+  },
+  "base": "Verona",
+  "zone": [
+    {"nome": "Verona e provincia", "punti": 10},
+    {"nome": "Vicenza e provincia", "punti": 8},
+    {"nome": "Padova e provincia", "punti": 6},
+    {"nome": "Da remoto", "punti": 6}
+  ],
+  "remoto": "ibrido",
+  "ambiti": [
+    {"nome": "Controllo di gestione", "peso": 30, "prove": ["esame di Programmazione e controllo", "tesi sul budgeting"]},
+    {"nome": "Analisi dei dati aziendali", "peso": 28, "prove": ["Excel avanzato e Power BI nelle competenze"]},
+    {"nome": "Sostenibilità e reporting ESG", "peso": 20, "prove": ["corso di Bilancio di sostenibilità"]}
+  ],
+  "query": [
+    "stage controllo di gestione Verona",
+    "tirocinio curricolare business analyst Vicenza",
+    "lavora con noi controllo di gestione azienda Verona",
+    "consulenza reporting ESG Padova stage"
+  ],
+  "tipi_organizzazione": ["aziende manifatturiere con funzione di controllo", "società di consulenza", "multiutility"],
+  "preferenze": ["realtà strutturate con un team dedicato", "affiancamento a un tutor"],
+  "da_evitare": ["mansioni solo amministrative o di inserimento dati", "realtà senza un team dell'ambito"],
+  "non_e": "",
+  "stile_email": {
+    "apertura": "Buongiorno,",
+    "chiusura": "Cordiali saluti,",
+    "presentazione": "sono una studentessa del corso di laurea in Economia e Management presso l'Università di Esempio",
+    "burocrazia": "Per quanto riguarda gli aspetti burocratici e amministrativi del tirocinio, provvederò direttamente tramite l'università.",
+    "cita_cv": false
+  },
+  "followup_giorni": 14,
+  "lotto_predefinito": 5,
+  "soglia_in_coda": 70
+}
